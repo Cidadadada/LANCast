@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>LANCast 局域网投屏</title>
+<style>
+:root {
+  --bg: #0f1115;
+  --card: #181b22;
+  --line: #2a2f3a;
+  --text: #e6e9ef;
+  --muted: #8b93a3;
+  --accent: #4f8cff;
+  --accent-soft: #1c2942;
+  --ok: #38c793;
+  --warn: #f5a524;
+  --err: #ff7b72;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 32px 20px; background: var(--bg); color: var(--text);
+  font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+.wrap { max-width: 980px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+h1 { font-size: 20px; font-weight: 600; margin: 0; letter-spacing: .5px; }
+.badge { padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+.badge.live { background: #12342a; color: var(--ok); }
+.badge.err { background: #3a1f1f; color: var(--err); }
+.grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+.card h2 { font-size: 13px; color: var(--muted); font-weight: 500; margin: 0 0 16px; text-transform: uppercase; letter-spacing: 1px; }
+.seg { display: flex; gap: 8px; margin-bottom: 18px; }
+.seg button {
+  flex: 1; padding: 14px; border: 1px solid var(--line); border-radius: 10px;
+  background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; transition: .15s;
+}
+.seg button:hover { border-color: var(--accent); }
+.seg button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+label { display: block; color: var(--muted); font-size: 12px; margin: 16px 0 8px; }
+select {
+  width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--text); font-size: 14px;
+}
+.hint { color: var(--muted); font-size: 12px; margin-top: 10px; min-height: 18px; }
+.hint.ok { color: var(--ok); }
+.hint.err { color: var(--err); }
+.pickbar { display: flex; gap: 8px; }
+.pickbar input {
+  flex: 1; min-width: 0; padding: 9px 11px; border-radius: 9px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 13px;
+}
+.pickbar .pick {
+  white-space: nowrap; padding: 0 14px; border: 1px solid var(--accent);
+  border-radius: 9px; background: var(--accent-soft); color: var(--accent);
+  cursor: pointer; font-size: 13px;
+}
+.pickbar .pick:hover { filter: brightness(1.15); }
+.pushrow { display: flex; gap: 10px; margin-top: 14px; }
+.pushrow button {
+  flex: 1; padding: 12px; border-radius: 10px; cursor: pointer; font-size: 14px; border: 1px solid var(--line);
+  transition: .15s;
+}
+.pushrow .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.pushrow .primary:hover:not(:disabled) { filter: brightness(1.1); }
+.pushrow .ghost { background: transparent; color: var(--muted); }
+.pushrow .ghost:hover:not(:disabled) { border-color: var(--warn); color: var(--warn); }
+.pushrow button:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.4); }
+.seekbar { width: 100%; margin: 4px 0 2px; accent-color: var(--accent); cursor: pointer; }
+.timeline { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.stat { background: var(--bg); border-radius: 10px; padding: 14px; }
+.stat .k { color: var(--muted); font-size: 11px; }
+.stat .v { font-size: 22px; font-weight: 600; margin-top: 4px; }
+.stat .u { font-size: 12px; color: var(--muted); font-weight: 400; }
+.peer { margin-top: 16px; padding: 12px; background: var(--bg); border-radius: 9px; font-size: 12px; color: var(--muted); word-break: break-all; }
+.peer b { color: var(--text); font-weight: 500; }
+footer { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; line-height: 1.9; }
+.tipmark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; margin-left: 6px; border-radius: 50%;
+  background: #232a38; color: #7488ad; font-size: 10px; font-weight: 700;
+  font-style: normal; line-height: 1; vertical-align: middle;
+  cursor: help; user-select: none; transition: .15s;
+}
+.has-tip:hover .tipmark, .has-tip:focus-visible .tipmark {
+  background: var(--accent-soft); color: var(--accent);
+}
+.has-tip:focus-visible { outline: 1px dashed var(--accent); outline-offset: 3px; border-radius: 4px; }
+button .tipmark { pointer-events: none; }
+.tip-bubble {
+  position: fixed; z-index: 99; max-width: 330px; min-width: 210px;
+  padding: 12px 14px; border: 1px solid #39445a; border-radius: 10px;
+  background: #20242e; box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .12s;
+}
+.tip-bubble.show { opacity: 1; visibility: visible; }
+.tip-bubble .t { font-size: 13px; font-weight: 600; color: var(--accent); margin-bottom: 6px; }
+.tip-bubble .b { font-size: 12.5px; line-height: 1.7; color: #c2c8d4; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><img src="/favicon.svg" alt="" style="width:24px;height:24px;vertical-align:-5px;margin-right:8px">LANCast 局域网投屏</h1>
+    <span id="badge" class="badge">检测中</span>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>投屏设置</h2>
+      <div class="seg">
+        <button id="mMirror" class="on has-tip" onclick="setMode('mirror')" data-tip-title="屏幕镜像" data-tip="实时抓取电脑桌面（DXGI）与系统声音，经 H.264/AAC 编码后用 UDP 推送；接收端一连上就自动播放，适合演示和办公投屏。视频推送中不能通过本标签切换，只有点「停止推送」才会切回镜像；片源播放完也会自动切回。">屏幕镜像<span class="tipmark" aria-hidden="true">i</span></button>
+        <button id="mPush" class="has-tip" onclick="setMode('push')" data-tip-title="视频推送" data-tip="读取本机视频文件，解码后重新编码推流；画面来自文件而非屏幕，电脑可关屏。支持进度拖动、外挂字幕和文件自带音轨。选择文件只记录路径，必须点「开始推送」才会播放。">视频推送<span class="tipmark" aria-hidden="true">i</span></button>
+      </div>
+
+      <label class="has-tip" tabindex="0" data-tip-title="画质档位" data-tip="按实际屏幕尺寸编码：原生档直接跟随显示器分辨率（27 寸 4K 屏默认原生 60fps），4K75/4K60/4K30 固定 3840x2160，另有 2K、1080P120/60/30、720P60。4K75 需千兆有线或 WiFi6，且接收端支持 4K75 H.264 硬解；推送视频文件仍按片源自身帧率播放，不会把 30fps 文件变成 75fps。原生档码率按像素吞吐量自动估算，其余档位按设定码率；硬件编码按码率控制、软件编码（x264）用 CRF 控质量，因此码率是实测值、随画面波动。切换后立即对当前连接生效。推送模式按片源比例缩放，固定档位只降低分辨率，不会把小片源放大。">画质档位<span class="tipmark" aria-hidden="true">i</span></label>
+      <select id="quality" onchange="setQuality(this.value)">
+        <option value="native60">原生分辨率 60fps · 按屏幕自适应（推荐）</option>
+        <option value="native30">原生分辨率 30fps · 按屏幕自适应</option>
+        <option value="4k75">4K 75fps · 超高刷新（需千兆/WiFi6）</option>
+        <option value="4k60">4K 60fps · 高码率</option>
+        <option value="4k30">4K 30fps · 高码率</option>
+        <option value="1440p60">2K 60fps</option>
+        <option value="1080p120">1080P 120fps · 高刷新</option>
+        <option value="1080p60">1080P 60fps</option>
+        <option value="1080p30">1080P 30fps</option>
+        <option value="720p60">720P 60fps · 弱网适用</option>
+      </select>
+
+      <div id="pushBox" style="display:none">
+        <label class="has-tip" tabindex="0" data-tip-title="选择要推送的视频文件" data-tip="点「选择文件…」调用 Windows 原生打开对话框（mp4/mkv/avi/mov/webm/flv/ts/m4v），也可直接粘贴完整路径。此处仅记录路径，不会自动推送，需再点「开始推送」。">选择要推送的视频文件<span class="tipmark" aria-hidden="true">i</span></label>
+        <div class="pickbar">
+          <button id="pickBtn" class="pick" onclick="pickFile()">📁 选择文件…</button>
+          <input id="selectedFile" type="text" placeholder="点左侧按钮打开 Windows 文件选择器，或粘贴完整路径">
+        </div>
+
+        <label class="has-tip" tabindex="0" data-tip-title="字幕文件（可选）" data-tip="留空时自动在视频同目录匹配同名 .srt/.ass/.ssa/.vtt（含 UTF-8 BOM 与 GBK 编码探测），也可手动选择或粘贴路径。字幕文本随连接一次性下发、客户端叠加显示且可开关；仅支持外挂纯文本，不支持内封图形字幕与 ASS 特效。">字幕文件（可选，留空自动查找同名 .srt/.ass/.vtt）<span class="tipmark" aria-hidden="true">i</span></label>
+        <div class="pickbar">
+          <button id="pickSubBtn" class="pick" onclick="pickSubtitle()">📁 选择字幕…</button>
+          <input id="selectedSubtitle" type="text" placeholder="留空则自动匹配同名字幕，或粘贴完整路径">
+        </div>
+
+        <div class="pushrow">
+          <button id="pushBtn" class="primary has-tip" onclick="startPush()" data-tip-title="开始推送" data-tip="用已选视频与字幕启动推送，替换当前镜像画面；启动后按钮置灰显示「推送中」。只有点这里才会真正开始推送，选文件或切换标签都不会触发。"><span id="pushBtnText">▶ 开始推送</span><span class="tipmark" aria-hidden="true">i</span></button>
+          <button id="stopBtn" class="ghost has-tip" onclick="stopPush()" disabled data-tip-title="停止推送" data-tip="立即结束文件播放并切回屏幕镜像，客户端无需重连、画面直接恢复桌面。推送过程中此按钮可用，点击后两个按钮会短暂置灰直到切换完成；片源自然播放完也会自动切回镜像。"><span id="stopBtnText">■ 停止推送</span><span class="tipmark" aria-hidden="true">i</span></button>
+        </div>
+
+        <div id="playbackBox" style="display:none">
+          <label class="has-tip" tabindex="0" data-tip-title="播放进度" data-tip="仅视频推送时出现，按服务端进度每秒刷新，拖动并松手后跳转；客户端播放页也有同样的进度条，两端共用一个时钟。定位为关键帧级（误差约 1–2 秒），跳转后需等首帧 IDR，约 0.2–1 秒短暂黑屏属正常。">播放进度（拖动可跳转，客户端也能拖）<span class="tipmark" aria-hidden="true">i</span></label>
+          <input id="seekBar" class="seekbar" type="range" min="0" max="1000" value="0"
+                 oninput="onSeekDrag(this.value)" onchange="commitSeek(this.value)">
+          <div class="timeline"><span id="timeNow">00:00</span><span id="timeTotal">00:00</span></div>
+        </div>
+        <div id="pushMsg" class="hint"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>实时状态</h2>
+      <div class="stats">
+        <div class="stat"><div class="k has-tip" tabindex="0" data-tip-title="帧率" data-tip="每秒实际完成 H.264 编码并发出的视频帧数（1 秒窗口实测）。屏幕镜像时看画质档位设定值；视频推送时按影片文件自身帧率播放——30fps 的影片就显示约 30fps，这不是卡顿。只有明显低于文件帧率或编码耗时超过帧间隔，才是真跟不上。">帧率<span class="tipmark" aria-hidden="true">i</span></div><div class="v" id="fps">0<span class="u"> fps</span></div></div>
+        <div class="stat"><div class="k has-tip" tabindex="0" data-tip-title="码率" data-tip="每秒实际发出的 RTP 字节数换算的实测输出码率（kbps），随画面复杂度波动；不是档位里配置的码率上限（zerolatency 下 ABR 失效，质量由 CRF 控制）。画面静止时明显下降属正常。">码率<span class="tipmark" aria-hidden="true">i</span></div><div class="v" id="bitrate">0<span class="u"> kbps</span></div></div>
+        <div class="stat"><div class="k has-tip" tabindex="0" data-tip-title="编码耗时" data-tip="单帧 H.264 编码耗时的平滑值（ms），不含抓屏、解码和网络传输。超过帧间隔（60fps 约 16.7ms、30fps 约 33ms）就会开始掉帧。硬件编码（英伟达/AMD/核显）通常远低于此值；若显示 x264 软件编码且耗时偏高，建议降低画质档位。">编码耗时<span class="tipmark" aria-hidden="true">i</span></div><div class="v" id="encode">0<span class="u"> ms</span></div></div>
+        <div class="stat"><div class="k has-tip" tabindex="0" data-tip-title="跳帧" data-tip="流水线落后目标节奏时主动丢弃的积压帧累计值（只送最新帧以保证低延迟），不是网络丢包。数值持续增长说明编码或采集跟不上；网络丢包请到客户端诊断层查看。">跳帧<span class="tipmark" aria-hidden="true">i</span></div><div class="v" id="skipped">0</div></div>
+        <div class="stat"><div class="k has-tip" tabindex="0" data-tip-title="实际分辨率" data-tip="当前真正编码并发送的 H.264 画面尺寸；括号里是来源尺寸——屏幕镜像时为 DXGI 抓到的显示器原生尺寸，视频推送时为影片文件自身分辨率。推送模式始终保持影片原始清晰度，画质档位只影响码率上限，不会放大或缩小画面。">实际分辨率<span class="tipmark" aria-hidden="true">i</span></div><div class="v" id="resolution">-<span class="u"> 待协商</span></div></div>
+      </div>
+      <div class="peer"><span class="has-tip" tabindex="0" data-tip-title="接收端" data-tip="当前连接的客户端 IP 地址。未连接时显示「等待连接」；服务端出错时这里会直接显示错误信息，是排查连接问题的第一处线索。">接收端<span class="tipmark" aria-hidden="true">i</span></span>：<b id="peer">等待连接</b><br><span class="has-tip" tabindex="0" data-tip-title="编码（编码器）" data-tip="当前实际使用的 H.264 编码器，按显卡自动选择并逐个实测：英伟达独显用 NVENC，AMD 独显用 AMF，无独显时先试 Intel QSV / Windows MediaFoundation，都不可用才回退 x264 纯软件编码。每个候选必须成功编码一帧才采用，避免驱动虚报。「待协商」表示接收端尚未连接。软件编码的耗时与跳帧通常更高，可降低画质档位改善。">编码<span class="tipmark" aria-hidden="true">i</span></span>：<b id="encoder">待协商</b></div>
+    </section>
+  </div>
+
+  <footer>
+    镜像模式：接收端连接后自动投屏 · 视频推送：选好视频<b>仅记录路径</b>，必须点「开始推送」才播放<br>
+    推送中可拖动进度条跳转，字幕自动匹配同名文件或手动选择 · 只有停止推送或片源播放完才会切回屏幕镜像
+  </footer>
+</div>
+
+<div id="tipBubble" class="tip-bubble" role="tooltip" aria-hidden="true">
+  <div id="tipTitle" class="t"></div>
+  <div id="tipBody" class="b"></div>
+</div>
+
+<script>
+let currentMode = 'mirror';
+let selectedPath = '';
+let pushBusy = false;
+let justStartedAt = 0;
+// Mirroring is the default state. Pushing only starts on an explicit click of
+// "开始推送"; selecting a file or switching the tab must never start a stream.
+let isPushing = false;
+// Last mode seen from /api/status. Used to tell an automatic EOF switch
+// apart from the user pressing 停止推送, so the panel shows the right message.
+let serverMode = null;
+let duration = 0;
+let seeking = false;
+
+function post(path, data) {
+  return fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)}).then(r => r.json());
+}
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+}
+
+function setMsg(text, kind) {
+  const el = document.getElementById('pushMsg');
+  el.textContent = text;
+  el.className = 'hint' + (kind ? ' ' + kind : '');
+}
+
+function setMode(mode) {
+  // Switching tabs is a pure UI action. While a file is being pushed, only
+  // the dedicated 停止推送 button may switch the receiver back to mirror;
+  // clicking this tab must never tear down the live stream.
+  if (mode === 'mirror' && (isPushing || pushBusy || serverMode === 'push')) {
+    setMsg('视频推送中不能切换到屏幕镜像，请先点击「停止推送」', 'err');
+    return;
+  }
+  currentMode = mode;
+  document.getElementById('mMirror').classList.toggle('on', mode === 'mirror');
+  document.getElementById('mPush').classList.toggle('on', mode === 'push');
+  document.getElementById('pushBox').style.display = mode === 'push' ? 'block' : 'none';
+  if (mode === 'mirror') setMsg('');
+}
+
+async function setQuality(value) {
+  const r = await post('/api/config', {quality: value});
+  if (r && r.ok === false) setMsg(r.error || '切换画质失败', 'err');
+}
+
+async function pickFile() {
+  const input = document.getElementById('selectedFile');
+  const pickBtn = document.getElementById('pickBtn');
+  pickBtn.disabled = true;
+  setMsg('已打开 Windows 文件选择窗口，请在窗口中选择视频文件…');
+  try {
+    const r = await (await fetch('/api/pick-file', {method:'POST'})).json();
+    if (r.ok && r.path) {
+      input.value = r.path;
+      selectedPath = r.path;
+      setMsg('已选择：' + r.path + '（点击「开始推送」后才会推送）', 'ok');
+    } else if (r.cancelled) {
+      setMsg('已取消选择');
+    } else {
+      setMsg('选择失败：' + (r.error || '未知错误'), 'err');
+    }
+  } catch (e) {
+    setMsg('选择失败：' + e, 'err');
+  } finally {
+    pickBtn.disabled = false;
+  }
+}
+
+async function pickSubtitle() {
+  const btn = document.getElementById('pickSubBtn');
+  btn.disabled = true;
+  setMsg('已打开 Windows 文件选择窗口，请选择字幕文件…');
+  try {
+    const r = await (await fetch('/api/pick-subtitle', {method:'POST'})).json();
+    if (r.ok && r.path) {
+      document.getElementById('selectedSubtitle').value = r.path;
+      setMsg('已选择字幕：' + r.path, 'ok');
+    } else if (r.cancelled) {
+      setMsg('已取消选择');
+    } else {
+      setMsg('选择失败：' + (r.error || '未知错误'), 'err');
+    }
+  } catch (e) {
+    setMsg('选择失败：' + e, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setPushState(state) {
+  const pb = document.getElementById('pushBtn');
+  const sb = document.getElementById('stopBtn');
+  // Button labels live in inner spans so the trailing info badge survives
+  // text updates (textContent on the button would remove the badge).
+  const pbText = document.getElementById('pushBtnText');
+  const sbText = document.getElementById('stopBtnText');
+  isPushing = (state === 'pushing');
+  if (state === 'starting') {
+    pb.disabled = true; pbText.textContent = '⟳ 启动中…';
+    sb.disabled = true;
+  } else if (state === 'pushing') {
+    pb.disabled = true; pbText.textContent = '▶ 推送中';
+    sb.disabled = false; sbText.textContent = '■ 停止推送';
+  } else if (state === 'stopping') {
+    pb.disabled = true;
+    sb.disabled = true; sbText.textContent = '⟳ 停止中…';
+  } else {
+    pb.disabled = false; pbText.textContent = '▶ 开始推送';
+    sb.disabled = true; sbText.textContent = '■ 停止推送';
+  }
+}
+
+function onSeekDrag(value) {
+  seeking = true;
+  document.getElementById('timeNow').textContent = fmtTime(duration * Number(value) / 1000);
+}
+
+async function commitSeek(value) {
+  const pos = duration * Number(value) / 1000;
+  try {
+    const r = await post('/api/seek', {pos: pos});
+    if (!r.ok) setMsg('跳转失败：' + (r.error || '未知错误'), 'err');
+  } catch (e) {
+    setMsg('跳转失败：' + e, 'err');
+  } finally {
+    seeking = false;
+  }
+}
+
+async function startPush() {
+  const path = document.getElementById('selectedFile').value.trim();
+  if (!path) { setMsg('请先选择或输入视频文件路径', 'err'); return; }
+  const subtitle = document.getElementById('selectedSubtitle').value.trim();
+  pushBusy = true;
+  setPushState('starting');
+  setMsg('正在启动推送，请稍候…');
+  try {
+    const r = await post('/api/push', {path: path, subtitle: subtitle});
+    if (r.ok) {
+      justStartedAt = Date.now();
+      serverMode = 'push';
+      setPushState('pushing');
+      setMsg('已推送：' + r.path, 'ok');
+    } else {
+      setPushState('idle');
+      setMsg('推送失败：' + (r.error || '未知错误'), 'err');
+    }
+  } catch (e) {
+    setPushState('idle');
+    setMsg('推送失败：' + e, 'err');
+  } finally {
+    pushBusy = false;
+  }
+}
+
+async function stopPush() {
+  pushBusy = true;
+  setPushState('stopping');
+  setMsg('正在停止推送…');
+  try {
+    await post('/api/stop', {});
+    serverMode = 'mirror';
+    setPushState('idle');
+    document.getElementById('playbackBox').style.display = 'none';
+    setMsg('已停止推送', 'ok');
+  } catch (e) {
+    setPushState('pushing');
+    setMsg('停止失败：' + e, 'err');
+  } finally {
+    pushBusy = false;
+  }
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch('/api/status')).json();
+    if (serverMode === 'push' && s.mode !== 'push' && !pushBusy && !s.error) {
+      // The file reached EOF and the sender switched back to mirror on its
+      // own. Reflect that in the panel instead of leaving a "推送中" button.
+      setPushState('idle');
+      currentMode = 'mirror';
+      document.getElementById('mMirror').classList.add('on');
+      document.getElementById('mPush').classList.remove('on');
+      document.getElementById('pushBox').style.display = 'none';
+      setMsg('视频播放完毕，已自动切回屏幕镜像', 'ok');
+    }
+    serverMode = s.mode;
+    const badge = document.getElementById('badge');
+    const labels = {IDLE:'等待接收端', CONNECTED:'已连接', BUFFERING:'准备中', STREAMING:'投屏中'};
+    badge.textContent = s.error ? '出错' : (labels[s.status] || s.status);
+    badge.className = 'badge' + (s.status === 'STREAMING' ? ' live' : '') + (s.error ? ' err' : '');
+    document.getElementById('fps').innerHTML = s.stats.fps + '<span class="u"> fps</span>';
+    document.getElementById('bitrate').innerHTML = s.stats.bitrate_kbps + '<span class="u"> kbps</span>';
+    document.getElementById('encode').innerHTML = (s.stats.encode_ms || 0) + '<span class="u"> ms</span>';
+    document.getElementById('skipped').textContent = s.stats.skipped || 0;
+    var resText = s.resolution || '-';
+    var srcLabel = s.mode === 'push' ? ' 片源 ' : ' 屏幕 ';
+    var srcRes = s.source_resolution ? (srcLabel + s.source_resolution) : ' 待协商';
+    document.getElementById('resolution').innerHTML = resText + '<span class="u">' + srcRes + '</span>';
+    document.getElementById('peer').textContent = s.receiver || '等待连接';
+    var encName = s.encoder;
+    var encText = encName
+      ? (encName + (s.hardware ? ' 硬件编码' : ' 软件编码'))
+      : (s.hardware === true ? '硬件编码' : (s.hardware === false ? 'x264 软件编码' : '待协商'));
+    document.getElementById('encoder').textContent = encText;
+    if (s.error) document.getElementById('peer').textContent = s.error;
+
+    // Seek bar follows the server's media clock (never a local timer).
+    duration = Number(s.duration) || 0;
+    const showSeek = s.mode === 'push' && duration > 0;
+    document.getElementById('playbackBox').style.display = showSeek ? 'block' : 'none';
+    if (showSeek) {
+      document.getElementById('timeTotal').textContent = fmtTime(duration);
+      if (!seeking) {
+        const pos = Number(s.position) || 0;
+        document.getElementById('seekBar').value = Math.round(pos / duration * 1000);
+        document.getElementById('timeNow').textContent = fmtTime(pos);
+      }
+    }
+
+    // Only drive the push buttons from the server when the server itself is
+    // in push mode. Mirroring also reports STREAMING, so without this guard
+    // the "开始推送" button would grey out during plain screen mirroring.
+    if (!pushBusy && Date.now() - justStartedAt > 3000 && s.mode === 'push') {
+      const live = s.status === 'STREAMING' || s.status === 'BUFFERING';
+      setPushState(live ? 'pushing' : 'idle');
+    }
+  } catch (e) {}
+}
+
+setInterval(refresh, 500);
+refresh();
+
+(function initTips() {
+  const bubble = document.getElementById('tipBubble');
+  const bTitle = document.getElementById('tipTitle');
+  const bBody = document.getElementById('tipBody');
+  let pinned = null;
+  function anchorOf(node) {
+    return node instanceof Element ? node.closest('.has-tip') : null;
+  }
+  function place(anchor) {
+    const r = anchor.getBoundingClientRect();
+    const w = bubble.offsetWidth, h = bubble.offsetHeight, gap = 10;
+    let top = r.bottom + gap;
+    if (top + h > window.innerHeight - 8) top = r.top - h - gap;
+    if (top < 8) top = 8;
+    let left = r.left;
+    if (left + w > window.innerWidth - 8) left = window.innerWidth - w - 8;
+    if (left < 8) left = 8;
+    bubble.style.left = left + 'px';
+    bubble.style.top = top + 'px';
+  }
+  function show(anchor) {
+    const body = anchor.getAttribute('data-tip');
+    if (!body) return;
+    bTitle.textContent = anchor.getAttribute('data-tip-title') || '';
+    bBody.textContent = body;
+    bubble.classList.add('show');
+    bubble.setAttribute('aria-hidden', 'false');
+    place(anchor);
+  }
+  function hide() {
+    bubble.classList.remove('show');
+    bubble.setAttribute('aria-hidden', 'true');
+  }
+  document.addEventListener('mouseover', function (e) {
+    const a = anchorOf(e.target);
+    if (a && !pinned) show(a);
+  });
+  document.addEventListener('mouseout', function (e) {
+    const a = anchorOf(e.target);
+    if (a && !pinned && !a.contains(e.relatedTarget)) hide();
+  });
+  document.addEventListener('focusin', function (e) {
+    const a = anchorOf(e.target);
+    if (a) show(a);
+  });
+  document.addEventListener('focusout', function (e) {
+    if (anchorOf(e.target) && !pinned) hide();
+  });
+  document.addEventListener('click', function (e) {
+    const a = anchorOf(e.target);
+    const mark = e.target instanceof Element && e.target.closest('.tipmark');
+    if (mark && a && a.tagName !== 'BUTTON') {
+      e.preventDefault();
+      pinned = (pinned === a) ? null : a;
+      if (pinned) show(a); else hide();
+      return;
+    }
+    if (pinned && a !== pinned) { pinned = null; hide(); if (a) show(a); }
+  });
+  window.addEventListener('scroll', function () { pinned = null; hide(); }, true);
+  window.addEventListener('resize', function () { pinned = null; hide(); });
+})();
+</script>
+</body>
+</html>

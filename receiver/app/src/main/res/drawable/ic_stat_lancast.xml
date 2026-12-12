@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="1024"
+    android:viewportHeight="1024">
+    <!-- White silhouette version of the LANCast mark for notification small icons. -->
+    <group android:scaleX="1.22" android:scaleY="1.22"
+        android:pivotX="512" android:pivotY="512">
+        <path
+            android:pathData="M300,390 L390,435 L300,480 Z"
+            android:fillColor="#FFFFFFFF" />
+        <path
+            android:pathData="M180,330 L480,330 L480,540 L180,540 Z"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="32"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M500,440 A 40,40 0 0 1 500,520"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="28"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M500,410 A 70,70 0 0 1 500,550"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="28"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M500,380 A 100,100 0 0 1 500,580"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="28"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M620,390 L810,390 L810,690 L620,690 Z"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="32"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M685,655 L745,655"
+            android:fillColor="@android:color/transparent"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="20"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

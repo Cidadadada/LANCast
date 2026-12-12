@@ -1,0 +1,38 @@
+# Python 虚拟环境与缓存
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# 下载的构建工具链（JDK / Android SDK / Gradle，本地缓存）
+.buildtools/
+.build-tools/
+
+# 构建产物（可从源码重新生成）
+packaging/build/
+packaging/dist/
+receiver/.gradle/
+receiver/app/build/
+receiver/build/
+
+# Gradle 本机路径配置（含个人路径，不入库）
+receiver/local.properties
+
+# 私人视频素材与探测产物
+sender/media/
+media/
+
+# 日志与崩溃转储
+*.log
+receiver/crash-log.txt
+
+# IDE 配置
+.idea/
+.vscode/
+*.iml
+
+# 打包后的二进制（建议通过 GitHub Releases 分发）
+*.apk
+*.exe

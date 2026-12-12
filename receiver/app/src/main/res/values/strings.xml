@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LANCast 接收端</string>
+    <string name="scanning">正在扫描局域网设备…</string>
+    <string name="no_device">未发现发送端，请确保电脑端已启动</string>
+    <string name="connect">连接</string>
+    <string name="playing">投屏中</string>
+    <string name="stop">断开连接</string>
+    <string name="channel_name">投屏服务</string>
+    <string name="manual_hint">电脑 IP，如 192.168.1.10</string>
+    <string name="manual_connect">手动连接</string>
+    <string name="manual_device">手动连接</string>
+    <string name="manual_invalid">请输入正确的 IP 或地址（可带端口，如 192.168.1.10:42101）</string>
+    <string name="rescan">重新扫描</string>
+    <string name="app_title">LANCast 投屏</string>
+    <string name="app_subtitle">选择设备开始投屏</string>
+    <string name="device_card">%1$s\n%2$s</string>
+    <string name="toggle_fps">显示帧率/延迟</string>
+    <string name="toggle_diag">显示解码状态</string>
+</resources>

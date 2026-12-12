@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#0B1220"/>
+<stop offset="0.55" stop-color="#0B3B66"/>
+<stop offset="1" stop-color="#0E7490"/>
+</linearGradient>
+<linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#67E8F9"/>
+<stop offset="1" stop-color="#22D3EE"/>
+</linearGradient>
+</defs>
+<!-- 圆角背景，iOS 导出时可改为全出血方形由系统裁切 -->
+<rect width="1024" height="1024" rx="224" fill="url(#bg)"/>
+<!-- 柔和光晕 -->
+<circle cx="760" cy="250" r="300" fill="#22D3EE" opacity="0.10"/>
+<!-- 左侧：电脑/内容源大屏 -->
+<rect x="180" y="330" width="300" height="210" rx="30"
+fill="none" stroke="#FFFFFF" stroke-width="32" opacity="0.96"/>
+<!-- 大屏内：播放/投射标识 -->
+<path d="M300 390 L390 435 L300 480 Z" fill="url(#accent)"/>
+<!-- 中间：局域网投屏信号弧 -->
+<path d="M500 440 A 40 40 0 0 1 500 520"
+fill="none" stroke="#67E8F9" stroke-width="28" stroke-linecap="round"/>
+<path d="M500 410 A 70 70 0 0 1 500 550"
+fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" opacity="0.85"/>
+<path d="M500 380 A 100 100 0 0 1 500 580"
+fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" opacity="0.45"/>
+<!-- 右侧：手机/投影仪接收端 -->
+<rect x="620" y="390" width="190" height="300" rx="38"
+fill="none" stroke="#FFFFFF" stroke-width="32" opacity="0.96"/>
+<!-- 手机底部指示条 -->
+<line x1="685" y1="655" x2="745" y2="655"
+stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" opacity="0.9"/>
+</svg>

@@ -1,0 +1,1 @@
+"""LAN cast sender package."""

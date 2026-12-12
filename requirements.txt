@@ -1,0 +1,4 @@
+dxcam>=0.3.0
+av>=19.0.0
+soundcard>=0.4.6
+aiohttp>=3.9.0
